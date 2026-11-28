@@ -42,6 +42,20 @@ docs/specs/features/<feature-name>/
 
 **When to write each file:** at the end of the phase, once the user has signed off. Keep them concise — they are a record of decisions, not a narrative retelling of the conversation.
 
+**`01-brainstorm.md` must always begin with a linked-issue line**, written whether or not a brainstorm conversation actually took place:
+
+```markdown
+**Linked issue:** #N — <full GitHub issue URL>
+```
+
+or, if no issue is linked:
+
+```markdown
+**Linked issue:** none
+```
+
+This line is the canonical reference for the issue throughout all later phases.
+
 **`progress.md`** is written continuously during implementation (Phase 5 onward). Only log things worth knowing after the fact — not every file touched. Record:
 
 - **Decisions** — non-obvious choices made during implementation and why
@@ -71,6 +85,11 @@ Before starting any feature work, ensure the project is in a clean, up-to-date s
 1. **Clean install** — run `npm ci` to reset dependencies to the lockfile. In a monorepo (workspace root), always run this from the root, not from inside a package directory.
 2. **Check for a newer `@commonkads/dev-workflow`** — run `npm outdated @commonkads/dev-workflow`. If a newer version is available, install it immediately: `npm install @commonkads/dev-workflow@latest`. This overwrites the workflow docs in `docs/` with the latest versions and patches `CLAUDE.md` as needed.
 3. **Confirm you are on `main` and it is up to date** — run `git checkout main && git pull` before creating the feature branch.
+4. **Link a GitHub issue** — ask: "Is this feature tracked by a GitHub issue? If so, provide the issue number." If yes:
+   - Resolve the full issue URL with `gh issue view <N> --json url --jq '.url'`.
+   - Apply the `in-progress` label: `gh issue edit <N> --add-label "in-progress"`. If the label does not exist, create it first: `gh label create "in-progress" --color "0075ca" --description "Work is actively underway" --force`, then apply it.
+   - Hold the issue number and URL in memory — they are recorded in `01-brainstorm.md` at the end of Phase 1.
+   - If no issue is linked, record `none` for the same field.
 
 > "Running pre-flight: clean install, checking for workflow updates, confirming main is current."
 
@@ -281,10 +300,19 @@ Do not include a Co-Authored-By phrase.
 
 Only create a PR when the user says it's ready. Do not add any model co-authoring phrases. Draft a PR description with summary and test plan, then ask before pushing.
 
+Read `docs/specs/features/<feature-name>/01-brainstorm.md` to retrieve the linked issue reference. If the linked issue is not `none`, append a closing reference as the last line of the PR body:
+
+```
+Closes #N
+```
+
+GitHub uses this to automatically close the issue and move it to **Done** when the PR is merged.
+
 > "Ready to open a PR? Here's the draft:
 > **Title:** [title]
 > **Summary:** [bullets]
 > **Test plan:** [checklist]
+> [Closes #N — if linked]
 > Shall I push the branch and open it?"
 
 After the PR is opened:
@@ -331,6 +359,7 @@ Once merge is confirmed:
 
 1. Check out the main branch: `git checkout main && git pull`
 2. Confirm the local feature branch to delete, then ask the user before deleting it: `git branch -d feature/<name>`
+3. **Verify the linked issue is closed** — read `docs/specs/features/<feature-name>/01-brainstorm.md` to get the linked issue number. If it is not `none`, run `gh issue view <N> --json state --jq '.state'`. If the state is not `CLOSED`, close it manually: `gh issue close <N>` and remove the `in-progress` label: `gh issue edit <N> --remove-label "in-progress"`.
 
 > "PR #[number] is merged. I'll switch to `main` and pull the latest.
 > Can I delete the local branch `feature/<name>`?"
